@@ -22,7 +22,7 @@ None of the following existed at the snapshot: plans and payments, credits, budg
 | Metrics and alerts | 🔧 | They only write to the log (planned for delivery 2). Logical-outcome metrics per operation exist as a pattern. |
 | Analytics in DB | 🔧 | Ingestion verified in H1; only `game-created` and `session-started` are emitted. Other events arrive with their milestones; the panel is H10. |
 | Multiple instances | 🔧 | `ownership` is a marker; single instance. Acceptable for phase 1. |
-| Deletion of users and games | 🔧 | Account and guest deletion verified in H3 (D-036). Single-game unpublish/delete/block is T-402 (D-046). |
+| Deletion of users and games | 🔧 | Account and guest deletion verified in H3 (D-036). Single-game unpublish, delete and the administrative block are built (T-402, D-046); the screens are T-406/T-407. |
 
 ## Identity and access
 
@@ -36,7 +36,7 @@ of the frontend). Every row is done or assigned to a later milestone.
 | Guest upgrade without merging with existing accounts | ✅ | P03§10; demonstrated by code in the H3 walkthrough (identity and name kept). | — |
 | Email code | ✅ | P03§8, V-09. Demonstrated: registering, signing in again into the same account, a wrong code leaving the attempt live, a spent code, the fourth send in 15 minutes acknowledged but not sent. Its two screen states audited at WCAG 2.2 AA, the wrong-code announcement checked by keyboard. | — |
 | Guest expiry at 90 days | ✅ | P02§9, V-11. Demonstrated on a backdated guest: expired through the same deletion with origin `expiry`; an upgraded guest is never swept. | — |
-| Declared age, country, market matrix | 🔧 | Create-game asks for the declaration and goes ahead once declared; a declaration below the age binds (P21§6) and cannot be changed by answering again; joining asks nothing and refuses only where restricted (C-01, corrected in D-044); the declaration screen and the admin matrix panel are verified. Missing: the publish-games gate (T-402), the public read of what a place asks for (T-403, D-051) and the screen naming the age from it (T-406); subscribe and teach gates stay H6/H8. | T-402/T-403/T-406, H6/H8 |
+| Declared age, country, market matrix | 🔧 | Create-game asks for the declaration and goes ahead once declared; a declaration below the age binds (P21§6) and cannot be changed by answering again; joining asks nothing and refuses only where restricted (C-01, corrected in D-044); the declaration screen and the admin matrix panel are verified. The publish-games gate is in force on the publication request (T-402). Missing: the public read of what a place asks for (T-403, D-051) and the screen naming the age from it (T-406); subscribe and teach gates stay H6/H8. | T-403/T-406, H6/H8 |
 | Normal/teacher/student modes | 🔧 | P03§9. Normal and teacher done: the mode rides the token and survives renewals (demonstrated), the switch and the honest teacher presentation exist (T-305, audited). Missing: student identity and what teaching unlocks. | H8 (student, classes), H6 (plans) |
 | Recorded acceptances (P22§3) | ✅ | Terms and own-data at the gate, marketing at its switch, the class agreement readable and downloadable; texts published from admin (T-306). The real texts are still the creator's (`CREATOR_TODO.md` P-23). | — |
 | Per-class student identity with credential | ➕ | P03§2-7. Identity's contract for it is written down (D-034). | H8 |
@@ -58,16 +58,16 @@ assigned to a later milestone. The design is the `planned` site data.
 
 | Topic | State | What is missing or changes | Owner |
 |---|---|---|---|
-| Game, card, logo and photos, editions | 🔧 | T-401 dropped `games.visibility` and the card's visibility field: public is having an approved publication. The card still needs category, tags and the academic claim. | T-402/T-403 |
+| Game, card, logo and photos, editions | 🔧 | Public is having an approved publication. The card carries the one category and the academic claim (T-402); the working tags and the richer my-games filters are T-403. | T-403 |
 | Draft version → immutable executable | ✅ | Done by T-401: the four P15§2 conditions have distinct homes (D-045) and finishing a version is explicit and separate from publishing (P04§1). | — |
 | Versions inside `play/session` | ✅ | Done by T-401: `play/versions` owns drafting, building, previews, freezing and the version reads; what both subdomains share sits in `play/internal`. | — |
-| Publication | 🔧 | Request + review of the exact version + card + assets combination; the previously approved one stays offered during review (P04§4); moderation's review core is born. Until then `resolve-playable-version` lets a non-owner play the chosen version of a game whose old published mark is set. | T-402 |
-| Version history, return to a previous one, unpublish, delete | 🔧 | List and return built by T-401 (P04§5): `GET /v1/games/{g}/versions` and `PUT /v1/games/{g}/versions/current`, which also makes a game unavailable. Unpublish ≠ delete ≠ block still missing (P04§6). | T-402 (ways out) |
-| Private content declaration | ➕ | Mandatory at the publication request; "yes" cannot go public (B). | T-402 |
+| Publication | ✅ | Request + review of the exact version + card + assets combination, with the previously approved one still offered while an update waits (P04§4); moderation's review core, the offering recomputation and `resolve-playable-version` over the offered publication are built (T-402). The screens are T-406/T-407. |
+| Version history, return to a previous one, unpublish, delete | ✅ | List and return built by T-401 (P04§5). The three ways out are distinct and built (P04§6): unpublish keeps the approval, delete leaves Sessions and replays alone, the block refuses everyone including the owner (T-402). |
+| Private content declaration | ✅ | Mandatory at the publication request; a game declared to carry private content never reaches the review queue and stays playable privately (T-402). |
 | Templates | 🔧 | Grant with recorded acceptance and asset confirmation, provenance and credits, featured selection, disable without destroying (P05). | T-404 |
 | Categories and tags | ➕ | Admin-managed vocabularies with the V-14 seed. | T-403 |
 | Public Discovery, search, public card | ➕ | Search over approved snapshots, usage-fed popularity, public card; server-rendered pages and dynamic sitemap. | T-403 (backend), T-405 (pages) |
-| Academic mark, languages, devices on card | 🔧 | Copied into the publication snapshot as version facts; academic confirmed at review. Grade support stays false until the H5 results contract. | T-402 (snapshot), H5 (grade support) |
+| Academic mark, languages, devices on card | 🔧 | Copied into the publication snapshot as version facts at submission, and the reviewed academic mark lands on the game (T-402). Grade support stays false until the H5 results contract. | H5 (grade support) |
 | Game and creation quotas | ➕ | `plan.get-user-limits` wired into create-game and copies; my-games composed read (D-049). | T-404 |
 | Screenshots only from simulations (B: description images) | ➕ | Photos stay owner-uploaded and reviewed as part of the combination; simulation captures replace the source. | H7 (creation captures) |
 | Reporting a game from its card | ➕ | The card's report entry and the report flows. | H9 |

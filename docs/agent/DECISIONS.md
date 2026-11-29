@@ -617,6 +617,31 @@ Three more things building taught:
   Now the version arrives from outside, so a version of another game, or one still being edited,
   is simply refused like an unknown game — the caller never learns which it was.
 
+**D-053 · What building publication and the review core needed beyond the design (T-402).**
+The shapes D-045/D-046 set survived, but four things the design did not name had to be decided:
+- **The moot guard runs before the decision, not after.** `moderation.decide-review` can only cancel
+  a PENDING task, so a decision recorded first could never land the task in CANCELLED. The
+  `review-publication` flow therefore reads the game first (`game.admin-find-games`); a game deleted
+  or blocked meanwhile is cancelled and the combination lands CANCELLED, nothing is decided. The same
+  read gives `block-game` the owner the restriction notice goes to, so the measure can carry it.
+- **Two columns the site data lacked.** `moderation_review_tasks.owner_uuid` (recorded at submission)
+  is how the outcome notice finds the creator without a cross-domain read, and
+  `moderation_measures.idempotency_key` is how a retried admin request records one measure instead of
+  a second one. Both are in the site data now.
+- **The taxonomy tables ship here, their management in T-403.** A snapshot needs a category, and
+  "category required" cannot be tested against a vocabulary that does not exist, so T-402 creates
+  `game_categories` (seeded with the ten V-14 categories), `game_tags`, `game_game_tags` and
+  `game_taxonomy_changes`, and `PATCH /v1/games/{g}` takes the category and the academic claim.
+  T-403 keeps the admin management, the starter tags, the working-tag editing and Discovery search.
+- **One shared offering rule, four callers.** Approving, choosing a version, withdrawing and
+  unblocking can all change what Discovery shows, so the recomputation is one function in
+  `game/internal/storage/offering` that every one of them calls inside its own transaction. A
+  publication is ordered as the chosen version's approval first, then the latest approved.
+
+Two consequences outside game and moderation: `analytics.EventTypes` gained `publication-requested`
+and `publication-decided` (an unknown type turns the task dead), and `OpenEdition` now asks for a
+finished version instead of `games.published_at`, which no longer means "has a finished version".
+
 ## V — Defaults
 
 Operational values the specification does not fix (anti-abuse windows, page sizes, retries) are chosen at implementation time, stay configurable, and are listed here and in the documentation of the operation. Already derived from the specification:

@@ -1,20 +1,22 @@
 # State
 
-_Updated: 2026-11-28, closing of T-401 (versions split and lifecycle)._
+_Updated: 2026-11-28, closing of T-402 (publication, review, withdrawal and block)._
 
 ## Next task
 
-**T-402** · model **Opus** · effort **medium** · publication, review, withdrawal and block:
-snapshot combinations, moderation's review core, the offered publication, unpublish / republish /
-delete, the administrative block and the creator's notifications. Read `tasks/T-402.md` first.
+**T-403** · model **Opus** · effort **medium** · the Discovery catalog: the admin taxonomy over the
+tables T-402 shipped, the starter tags, the working tags on the card, search and filters over the
+approved snapshots, usage-fed popularity, the public card read, recently played, the anonymous
+endpoints and the public place-requirements read. Read `tasks/T-403.md` first.
 
 ## Current milestone
 
 **H4 — Games, versions, publication and Discovery.** Designed 16-nov-2026 by T-400 (D-045…D-051,
-V-13/V-14). **T-401 done 28-nov-2026**: the versions split, finishing apart from publishing, the
-version choice and history, version resolution at create-session, builds on txqueue (D-052 records
-what the split actually shares). Board left: T-402 → T-403 → T-404 backend → T-405/T-406 frontend
-→ T-407 admin (C) → T-408 close. Site data at 530 entities, validator at 0.
+V-13/V-14). **T-401 done 28-nov-2026** (versions split, finishing, version choice and history).
+**T-402 done 28-nov-2026**: publication as a reviewed combination, moderation's review core, the
+offering, unpublish / republish / delete, the administrative block, and resolve-playable-version
+finished (D-053 records what building it decided). Board left: T-403 → T-404 backend → T-405/T-406
+frontend → T-407 admin (C) → T-408 close. Site data at 530 entities, validator at 0.
 
 ## Open questions for the creator
 
@@ -22,63 +24,68 @@ None to decide. What the creator still has to *do* is in `CREATOR_TODO.md`:
 
 - **P-13** — try the PWA on a real Android phone and a real iPhone (steps in `tasks/T-202.md`).
 - **P-14 / P-15** — real app icons and the final mascot; drop-in replacements, nothing blocks.
-- **P-16** — recreate the local `playhoot` database once. **Now overdue for T-401** (dropped
-  `games.visibility`, `game_histories.visibility`, `game_releases.visibility` and
-  `play_games.current_version_id`; new `games.chosen_version_uuid`, `game_version_choices` and the
-  `play_versions` queue table). T-402 edits migrations in place again, so recreating after T-402
-  covers both at once if nothing is run locally meanwhile. The command is under "Running a live
-  backend".
+- **P-16** — recreate the local `playhoot` database once. **Now overdue for T-401 and T-402.**
+  T-402 added `games.category_id/academic/offered_publication_id/discovery_withdrawn_at/blocked_at/
+  blocked_reason_code`, `game_histories.category_id/academic`, the publication, offering, block and
+  taxonomy tables, and the whole moderation schema with its queue. One recreation covers both tasks.
+  The command is under "Running a live backend".
 - **P-23** — the real acceptance texts, published from `/admin/texts`. H4 adds the
   template-permission text to this list (T-404 seeds its draft).
 
 ## Notes for the next session
 
-- **What T-401 left for T-402 to finish** (the rest of the H4 design is D-045…D-051):
-  - `game.resolve-playable-version` exists and answers the owner's chosen version, but a non-owner
-    is still allowed by the **old `games.published_at` mark**, not by an approved publication.
-    T-402 replaces that single branch with `offered_publication_id` and adds the block.
-  - `game.choose-version` records the choice only. **Recomputing the offering** when the choice
-    changes (P04§4-5, D-045) is T-402's, inside the same use case.
-  - `games.published_at` is still written by `CompletePublication` (finishing a version). T-402
-    moves it to the first approval, as the design says.
-  - The three endpoints are authorized by the new `MANAGE_GAME_VERSIONS` identity operation.
-- **What the H4 design fixed that implementers must hold onto** (full reasoning in D-045…D-051):
-  - The four P15§2 conditions: in editing / ready = `play_game_versions.status` (play.versions);
-    chosen = `games.chosen_version_uuid`; approved = `game_publications` + `offered_publication_id`
-    (both game); pinned = `play_sessions.game_version_id`.
-  - **Non-owners always play the offered approved version**; the owner plays the chosen one.
-    `game.resolve-playable-version` answers it and create-session passes the version to play.
-  - Discovery shows **approved snapshots only**, never the working card; card edits reach Discovery
-    only through a new publication request; unpublish keeps the approval (re-offering unchanged
-    content needs no review); unpublish ≠ delete ≠ block.
-  - Migration edits in place (METHOD §6): T-401 dropped `games.visibility`,
-    `game_histories.visibility`, `play_games.current_version_id` and `game_releases.visibility`;
-    T-404 drops the two template booleans. Say in each Result that the creator must recreate the
-    local DB.
-  - Convention used in the site data: new entities are `planned`; changed existing entities keep
-    their status with the change marked "H4 (planned, T-40x)" in the affected rules/notes — the
-    implementing task rewrites them cleanly and flips status.
+- **What T-402 left for T-403** (the rest of the H4 design is D-045…D-051):
+  - `game_categories` exists with the **ten V-14 categories seeded**, and `game_tags`,
+    `game_game_tags` and `game_taxonomy_changes` exist **empty**. T-403 seeds the starter tags,
+    builds `admin-taxonomy` and `read-taxonomy`, and adds the working tags to `UpdateCard` (the
+    category and the academic claim are already there, on `PATCH /v1/games/{g}`).
+  - `game_publications` has **no Discovery indexes yet**: the trigram on the snapshot name and the
+    category and language indexes are T-403's, with the queries that need them.
+  - `games.popularity_score` and `game_usage_days` are **not built at all** — the column is not in
+    the migration either. T-403 adds both with the `game-usage` delivery type (D-048).
+  - The publication snapshot already carries everything Discovery shows: card text, image object
+    keys, category, tags, languages, players, devices, grade support. Search reads **only** approved
+    rows of offered, unwithdrawn, unblocked, undeleted games.
+- **What T-402 decided while building** (full reasoning in D-053):
+  - **The moot guard runs before the decision**, because `cancel-review` only moves a PENDING task:
+    `review-publication` reads the game first, and a dead or blocked game is cancelled, not decided.
+    The same read gives `block-game` the owner its restriction notice goes to.
+  - Two columns the design lacked: `moderation_review_tasks.owner_uuid` and
+    `moderation_measures.idempotency_key`. Both are in the site data.
+  - **One offering rule, four callers**: `game/internal/storage/offering.Recompute`, called inside
+    the transaction of approving, choosing a version, withdrawing and unblocking. A new caller that
+    can change what Discovery shows goes through it too.
+  - `analytics.EventTypes` must list every event a domain emits — an unknown type turns the task
+    dead. `OpenEdition` now asks for a finished version, not `games.published_at`.
+- **Migration edits in place** (METHOD §6): T-401 dropped `games.visibility`,
+  `game_histories.visibility`, `play_games.current_version_id` and `game_releases.visibility`;
+  T-402 added the columns listed under P-16; T-404 drops the two template booleans. Say in each
+  Result that the creator must recreate the local DB.
 - **`npm install` fails in this workspace** (npm 10.5.1 crashes reifying, clean checkout too). The
   installed tree works; a new workspace package must be linked by hand (`New-Item -ItemType
   Junction` under `node_modules/@playhoot/`), like `@playhoot/feature-account`. Avoid new packages
   where an existing one serves.
 - **Backend DB tests**: export `TEST_DATABASE_*` from `playhoot/.env` (Postgres container up),
   `TEST_DATABASE_NAME` pointing at any existing database — the suite creates and drops its own.
-  `TestH1Walkthrough`, `TestH3Deletion` and `walkthrough_h3_test.go` must stay green through H4.
+  `TestH1Walkthrough`, `TestH3Deletion`, `walkthrough_h3_test.go` and the new
+  `TestH4Publication` must stay green through H4.
 - **The market gates**: create-game asks for a declaration locally (unknown country); joining asks
   nothing (C-01, D-044) — admission uses `marketgate.Gate.Admit`, adult functions use `Require`.
-  H4's publish/template gates use `Require` with the new function `publish-games` (T-402 seeds the
-  matrix rows). The seeded matrix enables Colombia and Mexico (and US/Canada per state).
+  The publication request uses `Require` with `publish-games`, which is in the seeded matrix
+  (Colombia and Mexico, and US/Canada per state). Enabling a template uses the same function (T-404).
 - **A new backend operation** goes in `identity/internal/business/operationlevel` **and** in its
-  test's expected catalog. The per-route request-metric guard is at 4000 series (D-039).
+  test's expected catalog. H4 added `PUBLISH_GAME` (account), `REVIEW_PUBLICATIONS`,
+  `MANAGE_GAME_BLOCKS` and `MANAGE_TAXONOMY` (admin). The per-route request-metric guard is at 4000
+  series (D-039).
 - **The play package layout after T-401** (D-052): `play/versions` (drafting, building, previews,
   freezing, the version reads) and `play/session` (Sessions, and the Runtime's reads of a pinned
   version) never import each other's packages. Everything both use is in `play/internal` or in the
   public `play/storage` and `play/gametoolchain`. A new shared rule goes there, not under either
   subdomain's `internal`.
-- **The frontend is one release behind the backend**: `POST /v1/games/{g}/publish` is gone and the
-  card no longer answers `visibility`. T-405/T-406 catch it up; until then the web publish button
-  fails.
+- **The frontend is two releases behind the backend**: `POST /v1/games/{g}/publish` is gone, the
+  card no longer answers `visibility` and now answers `category` and `academic`, and the publication,
+  unpublish, republish and delete endpoints are new. T-405/T-406 catch it up; until then the web
+  publish button fails.
 - **Frontend `npm run check` must run from PowerShell**; no DOM test environment — rendering is
   checked in the browser and by the re-runnable `scripts/verify/` scripts (`verify:seo` needs the
   build made with `PLAYHOOT_SITE_URL` set to its `--origin`; `verify:a11y` takes the screen lists —
@@ -99,7 +106,7 @@ None to decide. What the creator still has to *do* is in `CREATOR_TODO.md`:
 - **Driving the email code by hand**: recover it from `identity_email_codes.code_sha256` by trying
   000000–999999; the limiter is in memory, restarting the backend clears it.
 - The documentation site: `docs/system/index.html`; validate with `node tools/validate-docs.mjs`
-  from the workspace root (532 entities at 0 after T-400). The data files are plain JavaScript —
+  from the workspace root (530 entities at 0 after T-402). The data files are plain JavaScript —
   an unescaped apostrophe breaks the whole file (`node --check <file>` finds it) — and the frontend
   ones must pass `prettier` (part of `npm run check`).
 - `.claude/usage.json` does not exist: ask the creator to check `/usage` at pause points.
