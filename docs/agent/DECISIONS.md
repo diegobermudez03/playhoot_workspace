@@ -705,6 +705,43 @@ version), so applying the same template twice credits it once while combining di
 every credit; and `GET /v1/games` answers the capacity line only when Plan answered — a number
 nobody can stand behind is worse than none.
 
+**D-056 · What the public catalog's screens settled while being built (T-405).**
+D-019, D-029 and D-051 held, but six things the design did not name had to be decided:
+- **The home page left the build-time prerender.** Its catalog section now shows real games, which
+  change whenever a review approves something, so writing the page out at build time would have
+  frozen the catalog into the deployment. Only `robots.txt` and the two sitemaps are prerendered
+  now; everything else is rendered per request. D-025 is untouched: the host still serves a page
+  at the address that names it and still logs nothing.
+- **The sitemap became an index of two.** `/sitemap.xml` names `/sitemap-pages.xml` — the pages
+  this build knows, written out with it — and `/sitemap-discovery.xml`, which the host fills from
+  `GET /v1/discovery/sitemap` on request. A catalog that cannot be read answers an empty sitemap
+  rather than an error: a sitemap is a hint, and a failing one must not take the site's
+  crawlability with it.
+- **The server reads the catalog as nobody.** `apps/web/src/server/catalog.server.ts` is a second
+  caller of the same anonymous endpoints the browser uses, with no credential at all, because who
+  is reading is known only in the browser (D-028). That is why "recently played" is the one part
+  of Discovery the server does not render: it appears once the page is interactive, for a signed
+  reader, and never reaches a crawler.
+- **A search is `noindex, follow`; a category is the indexable page.** The catalog has one
+  address worth indexing and one per category (D-019 wanted category searches, not permutations
+  of a query string). An address carrying a search still points at its own canonical and is still
+  followed, so the games on it are found through it.
+- **The whole search is a plain `GET` form.** Submitting it writes the fields into the address and
+  the page is read back from there, so it works before the app is interactive and a copied link
+  reproduces the results. The tag group is checkboxes under stickers, which is why the reader
+  accepts both the comma-separated `tags` a link carries and the repeated `tags` a browser sends.
+- **An unknown category is the site's own 404; a card that is not offered is its own page.** A
+  category slug the vocabulary does not name answers 404 with the not-found page, because it never
+  existed. A game that is withdrawn, blocked, deleted or never approved answers 404 with the page
+  that says it is not available and offers the catalog (P14§6) — one answer for all four — while a
+  catalog that could not be read answers 503, so a crawler comes back instead of forgetting the
+  address.
+
+One correction on the way: `GET /v1/games` had not been read since T-404 changed its shape, and the
+owner's way into their workspace needs it (the public card says nothing about who made a game). The
+contract now parses the composed answer — the summaries with `offered`/`withdrawn`/`blocked`, and
+the capacities beside them — so T-406 finds it ready; the my-games screen itself is still T-406's.
+
 ## V — Defaults
 
 Operational values the specification does not fix (anti-abuse windows, page sizes, retries) are chosen at implementation time, stay configurable, and are listed here and in the documentation of the operation. Already derived from the specification:

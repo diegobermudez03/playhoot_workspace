@@ -114,18 +114,21 @@ and dialogs that opened on their close button (D-044).
 | T-402 | Publication, review, withdrawal and block: snapshot combinations, moderation's review core, offering, unpublish/republish/delete, admin block, creator notifications | B | L | done 2026-11-28 |
 | T-403 | Discovery catalog: admin taxonomy and starter tags (the tables and the ten categories exist), working tags on the card, search and filters, usage-fed popularity, public card read, recently played, public endpoints, place-requirements read | B | L | done 2026-11-28 |
 | T-404 | Templates and quotas: grant with recorded acceptance, provenance and credits, featured selection, holding and creation limits wired, composed my-games | B | M | done 2026-11-28 |
-| T-405 | Frontend public Discovery: discovery, category and card pages server-rendered, home's real catalog section, dynamic sitemap | B | L | pending |
+| T-405 | Frontend public Discovery: discovery, category and card pages server-rendered, home's real catalog section, dynamic sitemap | B | L | done 2026-11-29 |
 | T-406 | Frontend my games and workspace: redesign, Versions section, reshaped publish section, quota outcomes, declaration names the age | B | L | pending |
 | T-407 | Admin panels: review queue, taxonomy, featured templates, game block | C | M | pending |
 | T-408 | H4 close: walkthrough, SEO/a11y/PWA re-verification, `verified`, GAPS rewrite; close the milestone | B | M | pending |
 
-Order left: T-405/T-406 (either order) → T-407 → T-408.
+Order left: T-406 → T-407 → T-408.
 Design decisions in D-045…D-051 and V-13/V-14, plus D-052 (T-401), D-053 (T-402), D-054 (T-403)
-and D-055 (T-404); the site data is at 531 entities with the validator at 0. T-401…T-404 all
-edited migrations in place: the creator recreates the local database once (P-16). T-404 closed
-the backend of H4 — templates, provenance, the featured selection and the game and creation
-quotas — so everything left in the milestone is frontend and admin screens. 9 sessions total
-against the 10–12 estimate; 4 spent.
+and D-055 (T-404) and D-056 (T-405); the site data is at 531 entities with the validator at 0.
+T-401…T-404 all edited migrations in place: the creator recreates the local database once (P-16).
+T-404 closed the backend of H4 — templates, provenance, the featured selection and the game and
+creation quotas. **T-405 done 29-nov-2026**: the public face of the catalog — Discovery with its
+sections and its whole search in the address, the category pages, the approved public card, the
+home teaser and the sitemap index whose dynamic half the host fills from the backend — all
+server-rendered in the three languages (D-056). What is left is the creator's own side of a game
+and the admin panels. 9 sessions total against the 10–12 estimate; 5 spent.
 
 ### H5 onwards
 
