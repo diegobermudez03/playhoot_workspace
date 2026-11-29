@@ -17,10 +17,10 @@ None of the following existed at the snapshot: plans and payments, credits, budg
 | Data trail (change history) | ✅ | Existing standard; apply it to everything new. |
 | Transactional queue + DLQ | 🔧 | Built and verified in H1 (`utils/txqueue`, per-domain tables, backoff, dead tasks, admin retry/cancel). T-401 moved the builds onto it (`play_versions` queue, D-050); only the in-memory replay queue is still outside (H5). |
 | Orchestration with persistence | 🔧 | Orchestrator has no state; repairs on demand. Valid for what exists; payments and grades will need recoverable pending steps (P15§6). |
-| Limits per plan passed by the caller | 🔧 | `plan.get-user-limits` exists (H1) but no flow reads it yet; the only applied limit is still 1 active session per creator. T-404 wires games/creations; H5 sessions/players, H8 rooms, H7 storage. |
+| Limits per plan passed by the caller | 🔧 | `create-game` reads `plan.get-user-limits` and game applies the stricter of received and own counts — games held and creations in the rolling window (T-404, D-049). Sessions and players are H5, rooms H8, storage H7. |
 | Cost control and admission | 🔧 | Budget core verified in H1 (caps, admission, ladder, automatic shutdown, step-up gradual reopening). Only email asks admission and reports spend; AI, images, simulations, builds, storage, traffic and compute do not yet (each milestone that adds cost-bearing work wires it; H6 completes). See "H1 close" below. |
 | Metrics and alerts | 🔧 | They only write to the log (planned for delivery 2). Logical-outcome metrics per operation exist as a pattern. |
-| Analytics in DB | 🔧 | Ingestion verified in H1; only `game-created` and `session-started` are emitted. Other events arrive with their milestones; the panel is H10. |
+| Analytics in DB | 🔧 | Ingestion verified in H1; `game-created`, `session-started`, `publication-requested`, `publication-decided`, `template-enabled` and `template-copied` are emitted. Other events arrive with their milestones; the panel is H10. |
 | Multiple instances | 🔧 | `ownership` is a marker; single instance. Acceptable for phase 1. |
 | Deletion of users and games | 🔧 | Account and guest deletion verified in H3 (D-036). Single-game unpublish, delete and the administrative block are built (T-402, D-046); the screens are T-406/T-407. |
 
@@ -64,11 +64,11 @@ assigned to a later milestone. The design is the `planned` site data.
 | Publication | ✅ | Request + review of the exact version + card + assets combination, with the previously approved one still offered while an update waits (P04§4); moderation's review core, the offering recomputation and `resolve-playable-version` over the offered publication are built (T-402). The screens are T-406/T-407. |
 | Version history, return to a previous one, unpublish, delete | ✅ | List and return built by T-401 (P04§5). The three ways out are distinct and built (P04§6): unpublish keeps the approval, delete leaves Sessions and replays alone, the block refuses everyone including the owner (T-402). |
 | Private content declaration | ✅ | Mandatory at the publication request; a game declared to carry private content never reaches the review queue and stays playable privately (T-402). |
-| Templates | 🔧 | Grant with recorded acceptance and asset confirmation, provenance and credits, featured selection, disable without destroying (P05). | T-404 |
+| Templates | 🔧 | The backend is built (T-404): the append-only grant with the exact permission version and the asset confirmation, the provenance and credits chain written on a copy and on applying a template, the admin featured selection, and disabling that stops new copies without touching the derivations. The screens are T-406/T-407. | T-406/T-407 (screens) |
 | Categories and tags | ✅ | Ten categories and 24 tags seeded, renamed, reordered and retired from `/admin/v1/taxonomy` with actor and reason; retiring keeps every reference. The owner picks one category and up to ten tags on the card (T-403). |
 | Public Discovery, search, public card | 🔧 | The backend is built (T-403): sections, text and filter search over approved snapshots only, popularity fed by started Sessions through the queue, the public card with real statistics or none, recently played, and the sitemap feed. The pages that read it are T-405. | T-405 (pages) |
 | Academic mark, languages, devices on card | 🔧 | Copied into the publication snapshot as version facts at submission, and the reviewed academic mark lands on the game (T-402). Grade support stays false until the H5 results contract. | H5 (grade support) |
-| Game and creation quotas | ➕ | `plan.get-user-limits` wired into create-game and copies; my-games composed read (D-049). | T-404 |
+| Game and creation quotas | ✅ | Wired into `create-game`, template copies included, with the refusals `game_limit_reached` and `creation_limit_reached`; `GET /v1/games` is the composed my-games read with the capacity line (T-404, D-049). |
 | Screenshots only from simulations (B: description images) | ➕ | Photos stay owner-uploaded and reviewed as part of the combination; simulation captures replace the source. | H7 (creation captures) |
 | Reporting a game from its card | ➕ | The card's report entry and the report flows. | H9 |
 | Teacher Discovery (academic games only) | ➕ | | H8 |
@@ -194,7 +194,7 @@ The walkthrough `playhoot/walkthrough_h1_test.go` demonstrates H1 on the local d
 
 | Topic | What remains | Reconciled in |
 |---|---|---|
-| Existing flows ignore the new gates | T-302 wired `check-market-access` into create-game and the session-join admission; T-404 wires `get-user-limits` into create-game (holding, creations). create-session, previews, simulations and builds still do not call `get-user-limits` or `admit-work`, and report no spend. | T-404 (games, creations), H5 (sessions, players), H6 (budget everywhere) |
+| Existing flows ignore the new gates | T-302 wired `check-market-access` into create-game and the session-join admission; T-404 wired `get-user-limits` into create-game (holding, creations). create-session, previews, simulations and builds still do not call `get-user-limits` or `admit-work`, and report no spend. | H5 (sessions, players), H6 (budget everywhere) |
 | Reach of the shutdown (P32§6) | Enforced at admission: every cost-bearing call is refused and its task retries until dead without reaching a provider. Queue workers keep running cheap, non-cost tasks (entries, analytics); live sessions are not interrupted by a shutdown. | H5/H6 (interrupting sessions and jobs), deployment controls (delivery 2) |
 | Ladder alert during a shutdown | The admin's `budget-level-changed` entry is created, but its email is refused like any other spend while shut down (the shutdown does not wait for an alert, P32§5). | H10 (admin panel shows the ladder); accepted |
 | P32§10 demonstrations not done locally | Growth with revenue and liquidity, lost or late metrics, late billing, deployment cutoff and residual charges, reaction times. Month change not lifting a shutdown is shown by the budget DB tests, not the walkthrough. | H6 (revenue, metrics), H13 and launch (`CREATOR_TODO.md`) |

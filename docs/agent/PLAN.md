@@ -113,19 +113,19 @@ and dialogs that opened on their close button (D-044).
 | T-401 | Versions split and lifecycle: play/versions package, finalize apart from publishing, choose/return/unavailable, version resolution at create-session, builds on txqueue | B | L | done 2026-11-28 |
 | T-402 | Publication, review, withdrawal and block: snapshot combinations, moderation's review core, offering, unpublish/republish/delete, admin block, creator notifications | B | L | done 2026-11-28 |
 | T-403 | Discovery catalog: admin taxonomy and starter tags (the tables and the ten categories exist), working tags on the card, search and filters, usage-fed popularity, public card read, recently played, public endpoints, place-requirements read | B | L | done 2026-11-28 |
-| T-404 | Templates and quotas: grant with recorded acceptance, provenance and credits, featured selection, holding and creation limits wired, composed my-games | B | M | pending |
+| T-404 | Templates and quotas: grant with recorded acceptance, provenance and credits, featured selection, holding and creation limits wired, composed my-games | B | M | done 2026-11-28 |
 | T-405 | Frontend public Discovery: discovery, category and card pages server-rendered, home's real catalog section, dynamic sitemap | B | L | pending |
 | T-406 | Frontend my games and workspace: redesign, Versions section, reshaped publish section, quota outcomes, declaration names the age | B | L | pending |
 | T-407 | Admin panels: review queue, taxonomy, featured templates, game block | C | M | pending |
 | T-408 | H4 close: walkthrough, SEO/a11y/PWA re-verification, `verified`, GAPS rewrite; close the milestone | B | M | pending |
 
-Order: T-404 → T-405/T-406 (either order; both need T-404) → T-407 → T-408.
-Design decisions in D-045…D-051 and V-13/V-14, plus D-052 (T-401), D-053 (T-402) and D-054 (T-403);
-the site data is at 531 entities with the validator at 0. T-401, T-402 and T-403 all edited
-migrations in place: the creator recreates the local database once (P-16). T-403 also shipped
-`game_template_grants` and `game_provenances` empty, because the catalog already reads them, so
-T-404 fills tables that exist rather than creating them. 9 sessions total against the 10–12
-estimate; 3 spent.
+Order left: T-405/T-406 (either order) → T-407 → T-408.
+Design decisions in D-045…D-051 and V-13/V-14, plus D-052 (T-401), D-053 (T-402), D-054 (T-403)
+and D-055 (T-404); the site data is at 531 entities with the validator at 0. T-401…T-404 all
+edited migrations in place: the creator recreates the local database once (P-16). T-404 closed
+the backend of H4 — templates, provenance, the featured selection and the game and creation
+quotas — so everything left in the milestone is frontend and admin screens. 9 sessions total
+against the 10–12 estimate; 4 spent.
 
 ### H5 onwards
 

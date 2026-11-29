@@ -672,6 +672,39 @@ Two smaller ones: the anonymous Discovery answers carry a one-minute public cach
 operations (`BROWSE_DISCOVERY`, `READ_PLACE_REQUIREMENTS`) are the first at level `anonymous`, used
 with `auth.Optional` so a token that is sent must still be valid.
 
+**D-055 · What templates and the quotas settled while building (T-404).**
+D-047 and D-049 held, but six things the design left open had to be decided:
+- **The legacy `discovery` domain is retired.** The template catalog was a stub answering empty
+  lists, and D-054 had already made `game/internal/storage/catalog` the only place that says what
+  may be shown publicly. Keeping a second catalog for templates would have meant two answers to
+  "may this be copied", so `GET /v1/templates` and its search now read game's catalog with the
+  template filter forced on, and the `discovery` package is gone. The template entries lost the
+  three fields the stub never filled (aspect ratio, keyboard, pointer) and gained the tags, the
+  academic mark and the devices the approved snapshot carries.
+- **The copy starts from the offered publication's version, not the latest published edition.**
+  `find-template` used to read `game_editions`; a reviewed combination is frozen on one version,
+  and that is the only thing P05§3 lets a copy start from. It now reads the catalog scan, so a
+  withdrawn, blocked or deleted game stops being a template by itself.
+- **The capacity counts run before the idempotency claim.** A refusal therefore leaves no
+  `game_create_requests` row, so a person who was refused has not spent the creation they were
+  refused for. A retry of a key that already created a game never reaches the counts.
+- **Game Management keeps its own ceiling.** `quota.Own` (500 games, 200 creations per 30 days) is
+  applied together with the plan's, as the architecture rule asks: a broken or generous plan answer
+  cannot turn one account into an unbounded writer of rows. The stricter window is the **longer**
+  one, because a longer window counts more creations.
+- **The featured selection recommends, it never permits.** Adding a game needs a live grant and an
+  offering, and a row whose grant later lapses stays in the table marked not live: the admin sees
+  who chose it and why, and nothing public shows it. A reorder names the whole selection, since a
+  partial one would leave the rows it omits in a position nobody chose.
+- **`MANAGE_OWN_TEMPLATE` is its own operation, not part of `PUBLISH_GAME`.** Publishing and
+  allowing reuse are separate decisions (P05§1), and the frontend will show them as separate acts;
+  the admin selection is `MANAGE_FEATURED_TEMPLATES`. Both are in the catalog and its test.
+
+Two smaller ones: the provenance table carries a unique index on (game, source game, source
+version), so applying the same template twice credits it once while combining different ones keeps
+every credit; and `GET /v1/games` answers the capacity line only when Plan answered — a number
+nobody can stand behind is worse than none.
+
 ## V — Defaults
 
 Operational values the specification does not fix (anti-abuse windows, page sizes, retries) are chosen at implementation time, stay configurable, and are listed here and in the documentation of the operation. Already derived from the specification:
