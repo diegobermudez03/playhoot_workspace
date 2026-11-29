@@ -642,6 +642,36 @@ Two consequences outside game and moderation: `analytics.EventTypes` gained `pub
 and `publication-decided` (an unknown type turns the task dead), and `OpenEdition` now asks for a
 finished version instead of `games.published_at`, which no longer means "has a finished version".
 
+**D-054 · What building the Discovery catalog decided beyond the design (T-403).**
+D-048 and D-051 held, but six things the design did not name had to be settled:
+- **One catalog scan, written once.** The rule about what Discovery may show — a game with an
+  offered approved combination, not withdrawn, not blocked, not deleted — is a single SQL fragment
+  in `game/internal/storage/catalog`, which the sections, the search, the sitemap feed and the
+  public card all start from. It is the read-side counterpart of `offering.Recompute` (D-053): a
+  new Discovery answer goes through it, not around it.
+- **Counting a Session once needs its own row.** `game_usage_days` is a counter, so nothing in it
+  can say whether a retried task was already counted. `record-game-usage` therefore writes
+  `game_usage_events`, keyed by the Session uuid, and only the insert that wins increments the day.
+- **Two tables arrive before what writes them.** The catalog has to answer whether a game is a
+  template and name its credits, so `game_template_grants` and `game_provenances` ship with T-403
+  (empty) and are read from the start; templates fill them. No game satisfies the template filter
+  yet, which is the honest answer rather than a special case.
+- **The game domain signs its own card images.** The design routed the public card's images through
+  `play.session.frontend-access`, but card images belong to game and live under its own prefix, so
+  `read-public-card` signs the 15-minute links itself. Nothing crosses a domain boundary to do it,
+  and the composer stays a join.
+- **Recently played is filtered through the public card.** `play.session.list-recent-games` answers
+  game identifiers only; the composer reads each one as a public card and keeps the ones that
+  answer. A game withdrawn, blocked or deleted since it was played simply drops out of the section.
+- **A per-state country answers no function until a state is named.** `read-place-requirements`
+  could have answered the country's own rows, but that would promise what a state may not offer, so
+  it answers `subdivision_required` and nothing else until the screen asks again with one.
+
+Two smaller ones: the anonymous Discovery answers carry a one-minute public cache and the signed one
+`no-store`, because only the signed answer holds the caller's own games; and the two new identity
+operations (`BROWSE_DISCOVERY`, `READ_PLACE_REQUIREMENTS`) are the first at level `anonymous`, used
+with `auth.Optional` so a token that is sent must still be valid.
+
 ## V — Defaults
 
 Operational values the specification does not fix (anti-abuse windows, page sizes, retries) are chosen at implementation time, stay configurable, and are listed here and in the documentation of the operation. Already derived from the specification:
