@@ -593,6 +593,30 @@ rules-only read of what a place asks for one function — it closes the D-042 ga
 screen names the exact age and learns which places need a state or province from the backend
 instead of a guessed list.
 
+**D-052 · What the versions split actually shares (T-401).**
+`play/versions` could not take every file the design named, because `play/session` still needs some
+of them and Go's `internal` rule forbids a sibling reaching in. So the split has three parts:
+`play/versions` owns drafting, building, previews, freezing and the version reads; `play/session`
+keeps Sessions and the reads the live Runtime makes of a pinned version (frontend access, runtime
+manifest); and what both use sits in **`play/internal`** (object storage and its `play/storage`
+door, the version-status, manifest, draft-source and session-status rules, the game toolchain,
+the migrations and the test database). The site data keeps the operations where T-400 put them;
+only the code moved. `play/session` and `play/versions` never import each other's packages: the
+types the Runtime needs about a version (`RuntimeManifest`, `FrontendAccess`, `Viewport`) live in
+`play/versions` and session reads them from there, never the other way round.
+
+Three more things building taught:
+- **Each subdomain declares its own idempotency-conflict error**, as `game` and `identity` already
+  did: `versions.ErrIdempotencyConflict` for draft changes, `session.ErrIdempotencyConflict` for
+  Session creation. Sharing one sentinel was the last thing forcing an import between them.
+- **The run-build task carries no idempotency key.** Every applied change leaves its own task; a
+  task whose version has nothing QUEUED left does nothing. Keying by version would have blocked
+  the task of a revision applied while the previous one was still running.
+- **A version that cannot run is `game_unavailable`, not broken data.** `create-session` used to
+  treat a non-executable current version as a bug, because only the domain itself could set it.
+  Now the version arrives from outside, so a version of another game, or one still being edited,
+  is simply refused like an unknown game — the caller never learns which it was.
+
 ## V — Defaults
 
 Operational values the specification does not fix (anti-abuse windows, page sizes, retries) are chosen at implementation time, stay configurable, and are listed here and in the documentation of the operation. Already derived from the specification:

@@ -1,19 +1,20 @@
 # State
 
-_Updated: 2026-11-16, closing of T-400 (H4 designed)._
+_Updated: 2026-11-28, closing of T-401 (versions split and lifecycle)._
 
 ## Next task
 
-**T-401** · model **Opus** · effort **medium** · versions split and lifecycle: the `play/versions`
-package, finalize apart from publishing, choose/return/unavailable, version resolution at
-create-session, builds on txqueue. Read `tasks/T-401.md` first.
+**T-402** · model **Opus** · effort **medium** · publication, review, withdrawal and block:
+snapshot combinations, moderation's review core, the offered publication, unpublish / republish /
+delete, the administrative block and the creator's notifications. Read `tasks/T-402.md` first.
 
 ## Current milestone
 
-**H4 — Games, versions, publication and Discovery: designed 16-nov-2026** by T-400 in one session.
-Decisions D-045…D-051, defaults V-13/V-14; the design is the `planned` site data (532 entities,
-validator at 0). Board: T-401…T-404 backend → T-405/T-406 frontend → T-407 admin (C) → T-408 close.
-Estimate 10–12 sessions; 9 planned.
+**H4 — Games, versions, publication and Discovery.** Designed 16-nov-2026 by T-400 (D-045…D-051,
+V-13/V-14). **T-401 done 28-nov-2026**: the versions split, finishing apart from publishing, the
+version choice and history, version resolution at create-session, builds on txqueue (D-052 records
+what the split actually shares). Board left: T-402 → T-403 → T-404 backend → T-405/T-406 frontend
+→ T-407 admin (C) → T-408 close. Site data at 530 entities, validator at 0.
 
 ## Open questions for the creator
 
@@ -21,14 +22,26 @@ None to decide. What the creator still has to *do* is in `CREATOR_TODO.md`:
 
 - **P-13** — try the PWA on a real Android phone and a real iPhone (steps in `tasks/T-202.md`).
 - **P-14 / P-15** — real app icons and the final mascot; drop-in replacements, nothing blocks.
-- **P-16** — recreate the local `playhoot` database once. **Worth waiting now**: T-401 and T-402
-  edit migrations in place again (dropped columns, new tables), so recreating after T-402 lands
-  covers everything at once. The command is under "Running a live backend".
+- **P-16** — recreate the local `playhoot` database once. **Now overdue for T-401** (dropped
+  `games.visibility`, `game_histories.visibility`, `game_releases.visibility` and
+  `play_games.current_version_id`; new `games.chosen_version_uuid`, `game_version_choices` and the
+  `play_versions` queue table). T-402 edits migrations in place again, so recreating after T-402
+  covers both at once if nothing is run locally meanwhile. The command is under "Running a live
+  backend".
 - **P-23** — the real acceptance texts, published from `/admin/texts`. H4 adds the
   template-permission text to this list (T-404 seeds its draft).
 
 ## Notes for the next session
 
+- **What T-401 left for T-402 to finish** (the rest of the H4 design is D-045…D-051):
+  - `game.resolve-playable-version` exists and answers the owner's chosen version, but a non-owner
+    is still allowed by the **old `games.published_at` mark**, not by an approved publication.
+    T-402 replaces that single branch with `offered_publication_id` and adds the block.
+  - `game.choose-version` records the choice only. **Recomputing the offering** when the choice
+    changes (P04§4-5, D-045) is T-402's, inside the same use case.
+  - `games.published_at` is still written by `CompletePublication` (finishing a version). T-402
+    moves it to the first approval, as the design says.
+  - The three endpoints are authorized by the new `MANAGE_GAME_VERSIONS` identity operation.
 - **What the H4 design fixed that implementers must hold onto** (full reasoning in D-045…D-051):
   - The four P15§2 conditions: in editing / ready = `play_game_versions.status` (play.versions);
     chosen = `games.chosen_version_uuid`; approved = `game_publications` + `offered_publication_id`
@@ -38,9 +51,10 @@ None to decide. What the creator still has to *do* is in `CREATOR_TODO.md`:
   - Discovery shows **approved snapshots only**, never the working card; card edits reach Discovery
     only through a new publication request; unpublish keeps the approval (re-offering unchanged
     content needs no review); unpublish ≠ delete ≠ block.
-  - Migration edits in place (METHOD §6): T-401 drops `games.visibility`,
-    `play_games.current_version_id`, `game_releases.visibility`; T-404 drops the two template
-    booleans. Say in each Result that the creator must recreate the local DB.
+  - Migration edits in place (METHOD §6): T-401 dropped `games.visibility`,
+    `game_histories.visibility`, `play_games.current_version_id` and `game_releases.visibility`;
+    T-404 drops the two template booleans. Say in each Result that the creator must recreate the
+    local DB.
   - Convention used in the site data: new entities are `planned`; changed existing entities keep
     their status with the change marked "H4 (planned, T-40x)" in the affected rules/notes — the
     implementing task rewrites them cleanly and flips status.
@@ -57,6 +71,14 @@ None to decide. What the creator still has to *do* is in `CREATOR_TODO.md`:
   matrix rows). The seeded matrix enables Colombia and Mexico (and US/Canada per state).
 - **A new backend operation** goes in `identity/internal/business/operationlevel` **and** in its
   test's expected catalog. The per-route request-metric guard is at 4000 series (D-039).
+- **The play package layout after T-401** (D-052): `play/versions` (drafting, building, previews,
+  freezing, the version reads) and `play/session` (Sessions, and the Runtime's reads of a pinned
+  version) never import each other's packages. Everything both use is in `play/internal` or in the
+  public `play/storage` and `play/gametoolchain`. A new shared rule goes there, not under either
+  subdomain's `internal`.
+- **The frontend is one release behind the backend**: `POST /v1/games/{g}/publish` is gone and the
+  card no longer answers `visibility`. T-405/T-406 catch it up; until then the web publish button
+  fails.
 - **Frontend `npm run check` must run from PowerShell**; no DOM test environment — rendering is
   checked in the browser and by the re-runnable `scripts/verify/` scripts (`verify:seo` needs the
   build made with `PLAYHOOT_SITE_URL` set to its `--origin`; `verify:a11y` takes the screen lists —

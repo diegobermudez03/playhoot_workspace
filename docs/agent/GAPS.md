@@ -15,7 +15,7 @@ None of the following existed at the snapshot: plans and payments, credits, budg
 |---|---|---|
 | Isolation between domains | ✅ | Only orchestrator/composer/api combine domains. `api` calls operations of a single domain directly: kept. |
 | Data trail (change history) | ✅ | Existing standard; apply it to everything new. |
-| Transactional queue + DLQ | 🔧 | Built and verified in H1 (`utils/txqueue`, per-domain tables, backoff, dead tasks, admin retry/cancel). Still outside it: the builds table used as a queue (moves in T-401, D-050) and the in-memory replay queue (H5). |
+| Transactional queue + DLQ | 🔧 | Built and verified in H1 (`utils/txqueue`, per-domain tables, backoff, dead tasks, admin retry/cancel). T-401 moved the builds onto it (`play_versions` queue, D-050); only the in-memory replay queue is still outside (H5). |
 | Orchestration with persistence | 🔧 | Orchestrator has no state; repairs on demand. Valid for what exists; payments and grades will need recoverable pending steps (P15§6). |
 | Limits per plan passed by the caller | 🔧 | `plan.get-user-limits` exists (H1) but no flow reads it yet; the only applied limit is still 1 active session per creator. T-404 wires games/creations; H5 sessions/players, H8 rooms, H7 storage. |
 | Cost control and admission | 🔧 | Budget core verified in H1 (caps, admission, ladder, automatic shutdown, step-up gradual reopening). Only email asks admission and reports spend; AI, images, simulations, builds, storage, traffic and compute do not yet (each milestone that adds cost-bearing work wires it; H6 completes). See "H1 close" below. |
@@ -58,11 +58,11 @@ assigned to a later milestone. The design is the `planned` site data.
 
 | Topic | State | What is missing or changes | Owner |
 |---|---|---|---|
-| Game, card, logo and photos, editions | ✅ | Card gains category, tags and the academic claim; visibility leaves the card (publication is its own act). | T-402/T-403 |
-| Draft version → immutable executable | 🔧 | The four conditions of P15§2 get distinct homes (D-045); finishing a version becomes explicit and separate from publishing (P04§1). | T-401 |
-| Versions inside `play/session` | 🔧 | Split into `play/versions`; builds move onto txqueue (D-050). | T-401 |
-| Publication | 🔧 | Request + review of the exact version + card + assets combination; the previously approved one stays offered during review (P04§4); moderation's review core is born. | T-402 |
-| Version history, return to a previous one, unpublish, delete | 🔧 | List and return designed (P04§5); unpublish ≠ delete ≠ block as three acts (P04§6). | T-401 (versions), T-402 (ways out) |
+| Game, card, logo and photos, editions | 🔧 | T-401 dropped `games.visibility` and the card's visibility field: public is having an approved publication. The card still needs category, tags and the academic claim. | T-402/T-403 |
+| Draft version → immutable executable | ✅ | Done by T-401: the four P15§2 conditions have distinct homes (D-045) and finishing a version is explicit and separate from publishing (P04§1). | — |
+| Versions inside `play/session` | ✅ | Done by T-401: `play/versions` owns drafting, building, previews, freezing and the version reads; what both subdomains share sits in `play/internal`. | — |
+| Publication | 🔧 | Request + review of the exact version + card + assets combination; the previously approved one stays offered during review (P04§4); moderation's review core is born. Until then `resolve-playable-version` lets a non-owner play the chosen version of a game whose old published mark is set. | T-402 |
+| Version history, return to a previous one, unpublish, delete | 🔧 | List and return built by T-401 (P04§5): `GET /v1/games/{g}/versions` and `PUT /v1/games/{g}/versions/current`, which also makes a game unavailable. Unpublish ≠ delete ≠ block still missing (P04§6). | T-402 (ways out) |
 | Private content declaration | ➕ | Mandatory at the publication request; "yes" cannot go public (B). | T-402 |
 | Templates | 🔧 | Grant with recorded acceptance and asset confirmation, provenance and credits, featured selection, disable without destroying (P05). | T-404 |
 | Categories and tags | ➕ | Admin-managed vocabularies with the V-14 seed. | T-403 |
